@@ -20,5 +20,6 @@ spec:
             type: PathPrefix
             value: /lab/grafana
       backendRefs:
-        - name: kube-prometheus-stack-grafana
-          port: 80
+        # Use the stable Service managed alongside this route.
+        - name: grafana
+          port: 3000
