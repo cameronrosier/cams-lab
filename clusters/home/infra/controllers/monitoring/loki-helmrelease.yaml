@@ -71,6 +71,11 @@ spec:
     # Disable components we don't need
     grafana:
       enabled: false
+      # kube-prometheus-stack provisions both Prometheus and Loki. The Loki
+      # chart otherwise creates a second Loki datasource marked as default.
+      sidecar:
+        datasources:
+          enabled: false
     prometheus:
       enabled: false
     fluent-bit:
