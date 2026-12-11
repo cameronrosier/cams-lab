@@ -5,6 +5,7 @@ resources:
   - grafana-httproute.yaml
   - helmrepo.yaml
   - prometheus-helmrelease.yaml
+  - grafana-admin-secret.yaml
   - prometheus-httproute.yaml
   - prometheus-namespace.yaml
   - loki-helmrelease.yaml

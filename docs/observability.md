@@ -45,12 +45,36 @@ Verified after recovery:
 - Loki readiness and successful queries returning recent ZipGuard logs.
 - Grafana database health and login page; existing data volumes retained.
 
-Authenticated Grafana datasource/dashboard verification remains pending: the admin
+The owner confirmed that the existing Grafana login works. The separate admin
 credential stored in Kubernetes returns HTTP 401, and Grafana logs report an invalid
 password. Both provisioning sidecars use that credential for reload requests, so
-future reloads can fail even while the Grafana pod is Ready. The persisted Grafana
-account password was not reset. Repair must align the account and Secret while
-preserving or deliberately replacing the owner's login.
+future reloads can fail even while the Grafana pod is Ready. Preserve the owner's
+working login; the account password must not be reset to match the stale Secret.
+
+## Synchronize the existing login
+
+The prepared credential repair uses an external SOPS Secret for Grafana and its
+sidecars. It does not reset the account or change the stored Grafana database.
+From the checkout containing this helper, run:
+
+```sh
+python3 scripts/configure_grafana_login.py
+```
+
+Enter the existing server-admin username and password at the local prompts. The
+password is hidden. The helper opens a temporary localhost-only Kubernetes tunnel,
+verifies access to the server-admin API, and writes only encrypted data to
+`clusters/home/infra/controllers/monitoring/grafana-admin-secret.yaml`.
+It uses the `default` Kubernetes context unless `--context` is supplied. Credentials
+are not passed in command arguments, written as plaintext, or sent to a public URL.
+The helper refuses to overwrite an existing file and does not apply or commit it.
+
+Once supplied, verify and commit the encrypted Secret, then merge the prepared
+GitOps change. Its resource reference is already prepared; the branch cannot render
+or deploy until the file exists. Grafana uses a `Recreate` rollout with its existing SQLite PVC; its
+environment and sidecars then reference `grafana-admin`. Validate authenticated API
+queries and sidecar provisioning reloads after rollout. The credential change must
+not be deployed until the verified encrypted Secret is present.
 
 ## Checks
 
