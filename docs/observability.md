@@ -45,17 +45,22 @@ Verified after recovery:
 - Loki readiness and successful queries returning recent ZipGuard logs.
 - Grafana database health and login page; existing data volumes retained.
 
-The owner confirmed that the existing Grafana login works. The separate admin
-credential stored in Kubernetes returns HTTP 401, and Grafana logs report an invalid
-password. Both provisioning sidecars use that credential for reload requests, so
-future reloads can fail even while the Grafana pod is Ready. Preserve the owner's
-working login; the account password must not be reset to match the stale Secret.
+The owner confirmed that the existing Grafana login works. During recovery, the
+separate admin credential stored in Kubernetes returned HTTP 401, and Grafana logs
+reported an invalid password. Both provisioning sidecars used that stale credential
+for reload requests, so reloads could fail even while the Grafana pod was Ready.
+[PR #13](https://github.com/cameronrosier/cams-lab/pull/13) synchronizes the Kubernetes
+credential with the working account using SOPS. It does not reset the account.
 
 ## Synchronize the existing login
 
-The prepared credential repair uses an external SOPS Secret for Grafana and its
-sidecars. It does not reset the account or change the stored Grafana database.
-From the checkout containing this helper, run:
+Grafana and its provisioning sidecars reference the SOPS-managed `grafana-admin`
+Secret. Grafana uses a `Recreate` rollout with its existing SQLite PVC. Changing this
+Secret does not reset the password in Grafana's database; its values must match the
+existing server-admin account.
+
+The helper below was used to create the encrypted Secret. It refuses to overwrite
+an existing file, so it is an initial setup tool, not a password-rotation command:
 
 ```sh
 python3 scripts/configure_grafana_login.py
@@ -69,12 +74,10 @@ It uses the `default` Kubernetes context unless `--context` is supplied. Credent
 are not passed in command arguments, written as plaintext, or sent to a public URL.
 The helper refuses to overwrite an existing file and does not apply or commit it.
 
-Once supplied, verify and commit the encrypted Secret, then merge the prepared
-GitOps change. Its resource reference is already prepared; the branch cannot render
-or deploy until the file exists. Grafana uses a `Recreate` rollout with its existing SQLite PVC; its
-environment and sidecars then reference `grafana-admin`. Validate authenticated API
-queries and sidecar provisioning reloads after rollout. The credential change must
-not be deployed until the verified encrypted Secret is present.
+For future credential changes, update the SOPS Secret to match the working account
+through GitOps, then restart Grafana so the sidecars read the new environment values.
+Validate authenticated datasource queries and both provisioning reload endpoints.
+Never reset the account to match a stale Kubernetes Secret.
 
 ## Checks
 
@@ -95,10 +98,9 @@ credentials; do not dump them into shared output.
 
 ## Follow-up work
 
-- Reconcile Grafana's persisted admin password with its Kubernetes credential.
-  Store replacements through the existing SOPS workflow.
-- Plaintext bootstrap and remote-scrape credentials are present in the public Git
-  configuration/history. Remote-scrape passwords are in active use. Coordinate
+- The old Grafana bootstrap credential remains in public Git history; the current
+  manifest uses SOPS. Plaintext remote-scrape credentials remain in the public Git
+  configuration and are in active use. Coordinate
   rotation with the remote metrics endpoints and migrate configuration to SOPS;
   removing plaintext from the latest revision does not erase Git history.
 - Prometheus and Alertmanager currently use ephemeral data volumes. Plan persistent
