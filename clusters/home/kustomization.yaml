@@ -10,3 +10,4 @@ resources:
   - ./infra.yaml
   - ./apps.yaml
   - ./jobwatch.yaml
+  - ./zipguard.yaml

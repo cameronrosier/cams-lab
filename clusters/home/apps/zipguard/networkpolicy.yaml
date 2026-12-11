@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: zipguard-private-preview
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: zipguard
+  policyTypes:
+    - Ingress
+    - Egress
+  # Access via authenticated kubectl port-forward; no public or in-cluster ingress.
+  # Console simulation needs no network egress. Revisit before adding Pushover.
+  ingress: []
+  egress: []
