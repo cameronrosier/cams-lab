@@ -52,6 +52,32 @@ for reload requests, so reloads could fail even while the Grafana pod was Ready.
 [PR #13](https://github.com/cameronrosier/cams-lab/pull/13) synchronizes the Kubernetes
 credential with the working account using SOPS. It does not reset the account.
 
+Verified after PR #13 was reconciled:
+
+- kube-prometheus-stack release v5 and the monitoring Flux Kustomization are Ready.
+- Grafana is 3/3 Ready, with all three containers referencing `grafana-admin`.
+- The existing server-admin login and both provisioning reload APIs return HTTP 200,
+  including the exact API paths used by the sidecars. No invalid-password or
+  unauthorized messages were present in the new pod's logs during verification.
+- Grafana lists 37 dashboards and one default datasource (Prometheus).
+- Authenticated Prometheus queries through Grafana return all three local nodes;
+  all 27 active scrape targets are up.
+- Grafana's Loki backend query returns ZipGuard logs over the last 24 hours. Current
+  monitoring logs are also queryable. The last-hour ZipGuard query was empty while
+  the application was idle; widening the time range returned its existing entries.
+- Grafana and Loki PVC identities are unchanged. Every other monitoring pod retained
+  its identity and container restart counts.
+- The public Grafana login/health and Prometheus readiness URLs return HTTP 200.
+
+Loki still has a datasource health-check warning: the installed Loki 2.6.1 rejects
+Grafana's `vector(1)+vector(1)` probe with a syntax error. The authenticated health
+endpoint returns HTTP 400, even though actual log queries through Grafana succeed.
+This matches [the reported compatibility issue](https://github.com/grafana/grafana/issues/79846).
+Resolve it as part of the planned Loki upgrade; the credential repair did not change
+Loki's image or storage. In Grafana Explore, select Loki, use
+`{namespace="zipguard"}`, and set the time range to the last 24 hours to see the
+existing application logs.
+
 ## Synchronize the existing login
 
 Grafana and its provisioning sidecars reference the SOPS-managed `grafana-admin`
