@@ -11,4 +11,4 @@ resources:
 images:
   - name: zipguard
     newName: ghcr.io/cameronrosier/zipguard
-    digest: sha256:b69d203c2a975b99c3b3c0fed98ad2ae7982c417648d8944837055bd8aa617bc
+    digest: sha256:2d31859879b020967b72db82473a5511e077bfa54dc23165520e7f6ee7374f54
